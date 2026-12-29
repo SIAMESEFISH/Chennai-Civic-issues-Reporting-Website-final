@@ -1,7 +1,7 @@
 // ==========================================
 // 0. CONFIGURATION
 // ==========================================
-const API_BASE_URL = "http://localhost:5000/api/complaints";
+const API_BASE_URL = API_ORIGIN + "/api/complaints";
 
 function getMyComplaintsStorageKey() {
     const userId = localStorage.getItem("userId") || "";
@@ -113,6 +113,7 @@ async function submitComplaint(e) {
     try {
         const res = await fetch(API_BASE_URL, {
             method: "POST",
+            headers: getAuthHeaders("user"),
             body: formData
         });
 
@@ -305,11 +306,11 @@ async function loadDashboard() {
                     <td class="status-pending">${c.status || "Pending"}</td>
                     <td>${c.reportCount}</td>
                     <td>
-                        ${c.image ? `<img src="http://localhost:5000/uploads/${c.image}" width="70" onclick="openImageModal('http://localhost:5000/uploads/${c.image}', '${c.category} - ${c.area}')" title="Click to view full size">` : "No Image"}
+                        ${c.image ? `<img src="${getImageUrl(c.image)}" width="70" onclick="openImageModal('${getImageUrl(c.image)}', '${c.category} - ${c.area}')" title="Click to view full size">` : "No Image"}
                     </td>
                     <td>
                         ${c.workProgress?.resolvedImage
-                            ? `<img src="http://localhost:5000/uploads/${c.workProgress.resolvedImage}" width="70" onclick="openImageModal('http://localhost:5000/uploads/${c.workProgress.resolvedImage}', 'Resolved proof - ${c.complaintId}')" title="Click to view resolved proof">`
+                            ? `<img src="${getImageUrl(c.workProgress.resolvedImage)}" width="70" onclick="openImageModal('${getImageUrl(c.workProgress.resolvedImage)}', 'Resolved proof - ${c.complaintId}')" title="Click to view resolved proof">`
                             : "Not Available"
                         }
                     </td>
@@ -356,7 +357,7 @@ async function trackComplaint() {
         resultDiv.style.display = "block";
         resultDiv.style.background = "#fee2e2";
         resultDiv.style.color = "#dc2626";
-        resultDiv.innerHTML = "❌ Invalid Complaint ID. Please check and try again.";
+        resultDiv.innerHTML = "âŒ Invalid Complaint ID. Please check and try again.";
     }
 }
 
@@ -373,7 +374,7 @@ async function reportSameIssue(id) {
     try {
         const res = await fetch(`${API_BASE_URL}/report-same/${id}`, {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...getAuthHeaders("user") },
             body: JSON.stringify({ userId, name: userName, email: userEmail })
         });
 
@@ -405,7 +406,7 @@ async function verifyResolution(id) {
     try {
         const res = await fetch(`${API_BASE_URL}/${id}/verify-resolution`, {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...getAuthHeaders("user") },
             body: JSON.stringify({ userId, userName, note })
         });
 
@@ -491,21 +492,69 @@ async function getAddress(lat, lng) {
     } catch { locInput.value = "Error fetching address"; }
 }
 
+let locationSearchTimer;
+
 async function searchArea() {
-    const query = document.getElementById('mapSearch').value;
-    if (!query) return;
+    const query = document.getElementById('mapSearch').value.trim();
+    const suggestions = document.getElementById('locationSuggestions');
+    if (!query || query.length < 3) {
+        if (suggestions) suggestions.style.display = 'none';
+        return;
+    }
+
     try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query + ", Pune")}`);
+        const params = new URLSearchParams({
+            format: 'json',
+            addressdetails: '1',
+            countrycodes: 'in',
+            limit: '8',
+            q: `${query}, Chennai, Tamil Nadu`
+        });
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+            headers: { 'Accept': 'application/json' }
+        });
         const results = await res.json();
-        if (results.length > 0) {
-            const { lat, lon, display_name } = results[0];
-            map.setView([lat, lon], 16);
-            marker.setLatLng([lat, lon]);
-            document.getElementById('location').value = display_name;
-            document.getElementById('latitude').value = lat;
-            document.getElementById('longitude').value = lon;
+
+        if (!suggestions) return;
+        if (results.length === 0) {
+            suggestions.innerHTML = '<div style="padding:10px;color:#6b7280;">No matching Chennai locations found</div>';
+            suggestions.style.display = 'block';
+            return;
         }
-    } catch { alert("Search service error"); }
+
+        suggestions.innerHTML = results.map((item, index) => `
+            <button type="button" data-location-index="${index}" style="display:block;width:100%;text-align:left;padding:10px;border:0;border-bottom:1px solid #e5e7eb;background:white;cursor:pointer;">
+                ${item.display_name}
+            </button>
+        `).join('');
+        suggestions.style.display = 'block';
+
+        suggestions.querySelectorAll('[data-location-index]').forEach(button => {
+            button.addEventListener('click', () => {
+                const item = results[Number(button.dataset.locationIndex)];
+                map.setView([item.lat, item.lon], 16);
+                marker.setLatLng([item.lat, item.lon]);
+                document.getElementById('location').value = item.display_name;
+                document.getElementById('latitude').value = item.lat;
+                document.getElementById('longitude').value = item.lon;
+                document.getElementById('mapSearch').value = item.display_name;
+                suggestions.style.display = 'none';
+            });
+        });
+    } catch {
+        if (suggestions) {
+            suggestions.innerHTML = '<div style="padding:10px;color:#dc2626;">Location search is unavailable</div>';
+            suggestions.style.display = 'block';
+        }
+    }
+}
+
+const mapSearchInput = document.getElementById('mapSearch');
+if (mapSearchInput) {
+    mapSearchInput.addEventListener('input', () => {
+        clearTimeout(locationSearchTimer);
+        locationSearchTimer = setTimeout(searchArea, 500);
+    });
 }
 
 function toggleOtherCategory() {
@@ -571,4 +620,3 @@ function closeImageModal() {
     const modal = document.getElementById('imageModal');
     modal.style.display = 'none';
 }
-

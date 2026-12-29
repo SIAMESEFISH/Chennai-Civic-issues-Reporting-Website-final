@@ -7,23 +7,24 @@
 <body>
 
 <header class="navbar">
-    <div class="logo">🌿 <strong>Chennai Civic-Issues Reporting System</strong></div>
+    <div class="logo"><strong>Chennai Civic-Issues Reporting System</strong></div>
     <nav>
         <a href="index.html">Home</a>
         <a href="user-login.html">Dashboard</a>
-        <button id="themeToggle" class="theme-btn">🌙</button>
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme"></button>
 
     </nav>
 </header>
 
 <div class="card">
-    <h2>🔍 Track Complaint Status</h2>
+    <h2>Track Complaint Status</h2>
     <input type="text" id="trackId" placeholder="Enter Complaint ID">
     <button class="btn btn-primary" style="width:100%"onclick="trackComplaint()">Check Status</button>
 
  <!-- RESULT DISPLAY -->
     <p id="result" style="margin-top:15px;"></p>
 </div>
+<script src="js/config.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

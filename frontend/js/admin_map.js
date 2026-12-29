@@ -1,7 +1,7 @@
 // ==========================================
 // 0. CONFIGURATION
 // ==========================================
-const API_URL = "http://localhost:5000/api/complaints";
+const API_URL = API_ORIGIN + "/api/complaints";
 
 // Global variable for the map
 var adminMap;
@@ -84,15 +84,15 @@ async function loadComplaintsOnMap() {
 
                 // Get category icon
                 const categoryIcons = {
-                    'Road Damage': '🚧',
-                    'Garbage': '🗑️',
-                    'Street Light': '💡',
-                    'Water Supply': '💧',
-                    'Drainage': '🚰',
-                    'Park': '🌳',
-                    'Other': '📋'
+                    'Road Damage': '',
+                    'Garbage': '',
+                    'Street Light': '',
+                    'Water Supply': '',
+                    'Drainage': '',
+                    'Park': '',
+                    'Other': ''
                 };
-                const icon = categoryIcons[complaint.category] || '📋';
+                const icon = categoryIcons[complaint.category] || '';
 
                 // Format status with color
                 const statusColor = complaint.status === 'Resolved' ? '#059669' : '#dc2626';
@@ -124,7 +124,7 @@ async function loadComplaintsOnMap() {
                             
                             <div style="margin-bottom: 10px;">
                                 <div style="font-size: 11px; color: #6b7280; font-weight: 600; margin-bottom: 4px;">LOCATION</div>
-                                ${complaint.wardNumber ? `<div style="font-size: 13px; color: #16a34a; font-weight: 600;">📍 ${complaint.wardNumber}</div>` : ''}
+                                ${complaint.wardNumber ? `<div style="font-size: 13px; color: #16a34a; font-weight: 600;">${complaint.wardNumber}</div>` : ''}
                                 <div style="font-size: 13px; color: #374151;">${complaint.area || 'Not specified'}</div>
                             </div>
                             

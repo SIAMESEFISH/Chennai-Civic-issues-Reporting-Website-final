@@ -1,23 +1,23 @@
 import express from "express";
 import Complaint from "../models/Complaint.js";
 import multer from "multer";
-import path from "path";
+import { uploadImageBuffer } from "../utils/cloudinary.js";
+import { requireRole } from "../middleware/auth.js";
+import Worker from "../models/Worker.js";
+import { sendComplaintConfirmation } from "../utils/email.js";
 
 const router = express.Router();
 
-// ================================
-// MULTER CONFIGURATION
-// ================================
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, "uploads/"); // make sure this folder exists
-  },
-  filename: function (req, file, cb) {
-    cb(null, Date.now() + path.extname(file.originalname));
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!file.mimetype.startsWith("image/")) {
+      return cb(new Error("Only image files are allowed"));
+    }
+    cb(null, true);
   }
 });
-
-const upload = multer({ storage });
 
 // ================================
 // Generate unique complaint ID
@@ -29,7 +29,7 @@ function generateComplaintId() {
 // ================================
 // CREATE COMPLAINT (WITH IMAGE)
 // ================================
-router.post("/", upload.single("image"), async (req, res) => {
+router.post("/", requireRole("user"), upload.single("image"), async (req, res) => {
   try {
     const complaint = new Complaint({
       complaintId: generateComplaintId(),
@@ -40,7 +40,9 @@ router.post("/", upload.single("image"), async (req, res) => {
       latitude: req.body.latitude || "",
       longitude: req.body.longitude || "",
       description: req.body.description,
-      image: req.file ? req.file.filename : "",  // ✅ Image stored here
+      image: req.file
+        ? await uploadImageBuffer(req.file.buffer, "chennai-civic/complaints")
+        : "",
       reportedBy: {
         userId: req.body.userId || "",
         name: req.body.name || "",
@@ -49,6 +51,13 @@ router.post("/", upload.single("image"), async (req, res) => {
     });
 
     await complaint.save();
+
+    await sendComplaintConfirmation({
+      to: req.body.userEmail,
+      complaintId: complaint.complaintId,
+      category: complaint.category,
+      area: complaint.area
+    }).catch(error => console.error("Complaint email failed:", error.message));
 
     res.json({ complaintId: complaint.complaintId });
 
@@ -99,7 +108,7 @@ router.get("/track/:complaintId", async (req, res) => {
 // ================================
 // REPORT SAME ISSUE
 // ================================
-router.put("/report-same/:id", async (req, res) => {
+router.put("/report-same/:id", requireRole("user"), async (req, res) => {
   try {
     const { userId, name, email } = req.body;
 
@@ -142,7 +151,7 @@ router.put("/report-same/:id", async (req, res) => {
 // ================================
 // UPDATE STATUS
 // ================================
-router.put("/:id", async (req, res) => {
+router.put("/:id", requireRole("admin"), async (req, res) => {
   try {
     const updated = await Complaint.findByIdAndUpdate(
       req.params.id,
@@ -163,7 +172,7 @@ router.put("/:id", async (req, res) => {
 // ================================
 // USER VERIFY RESOLUTION (WITH PROOF)
 // ================================
-router.put("/:id/verify-resolution", async (req, res) => {
+router.put("/:id/verify-resolution", requireRole("user"), async (req, res) => {
   try {
     const { userId, userName, note } = req.body;
 
@@ -202,7 +211,7 @@ router.put("/:id/verify-resolution", async (req, res) => {
 // ================================
 // DELETE RESOLVED COMPLAINT
 // ================================
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireRole("admin"), async (req, res) => {
   try {
     const complaint = await Complaint.findById(req.params.id);
 
@@ -288,13 +297,27 @@ router.get("/analytics/ward-stats", async (req, res) => {
 // ================================
 // ASSIGN TASK TO WORKER (Admin Only)
 // ================================
-router.put("/:id/assign", async (req, res) => {
+router.put("/:id/assign", requireRole("admin"), async (req, res) => {
   try {
     const { workerId, workerName, assignedBy } = req.body;
+    const normalizeWard = value => String(value || "").replace(/[^0-9]/g, "");
 
     const complaint = await Complaint.findById(req.params.id);
     if (!complaint) {
       return res.status(404).json({ message: "Complaint not found" });
+    }
+
+    const worker = await Worker.findOne({ workerId });
+    if (!worker) {
+      return res.status(404).json({ message: "Worker not found" });
+    }
+
+    const adminWard = normalizeWard(req.auth.wardNumber);
+    const complaintWard = normalizeWard(complaint.wardNumber);
+    const workerWard = normalizeWard(worker.assignedWard);
+
+    if (!adminWard || workerWard !== adminWard || complaintWard !== adminWard) {
+      return res.status(403).json({ message: "Worker and complaint must belong to the admin ward" });
     }
 
     complaint.assignedTo = {
@@ -319,7 +342,7 @@ router.put("/:id/assign", async (req, res) => {
 // ================================
 // UNASSIGN TASK (Admin Only)
 // ================================
-router.put("/:id/unassign", async (req, res) => {
+router.put("/:id/unassign", requireRole("admin"), async (req, res) => {
   try {
     const complaint = await Complaint.findById(req.params.id);
     if (!complaint) {

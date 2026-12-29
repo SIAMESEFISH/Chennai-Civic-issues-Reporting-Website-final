@@ -2,7 +2,7 @@
 // WARD HEATMAP DASHBOARD
 // ==========================================
 
-const API_URL = "http://localhost:5000/api/complaints";
+const API_URL = API_ORIGIN + "/api/complaints";
 
 let wardData = [];
 let filteredData = [];

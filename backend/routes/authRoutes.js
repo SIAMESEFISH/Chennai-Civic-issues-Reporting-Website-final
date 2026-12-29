@@ -1,5 +1,9 @@
 import express from "express";
+import bcrypt from "bcryptjs";
 import Admin from "../models/Admin.js";
+import { createToken, requireRole } from "../middleware/auth.js";
+import { validatePassword, validateRequiredFields } from "../utils/validation.js";
+import { sendLoginNotification } from "../utils/email.js";
 
 const router = express.Router();
 
@@ -20,18 +24,30 @@ router.post("/login", async (req, res) => {
             });
         }
 
-        // Simple password check (in production, use bcrypt)
-        if (admin.password !== password) {
+        const passwordMatches = admin.password.startsWith("$2")
+            ? await bcrypt.compare(password, admin.password)
+            : admin.password === password;
+
+        if (!passwordMatches) {
             return res.status(401).json({ 
                 success: false, 
                 message: "Invalid username or password" 
             });
         }
 
-        // Login successful
+        if (!admin.password.startsWith("$2")) {
+            admin.password = await bcrypt.hash(password, 12);
+            await admin.save();
+        }
+
+        const token = createToken({ id: admin._id.toString(), role: "admin", username: admin.username, wardNumber: admin.wardNumber || "" });
+
+        await sendLoginNotification({ to: admin.email, role: "Admin", name: admin.username }).catch(error => console.error("Login email failed:", error.message));
+
         res.json({ 
             success: true, 
             message: "Login successful",
+            token,
             admin: {
                 id: admin._id,
                 username: admin.username,
@@ -54,7 +70,21 @@ router.post("/login", async (req, res) => {
 // ==========================================
 router.post("/register", async (req, res) => {
     try {
-        const { username, password, email, wardNumber } = req.body;
+        const { username, password, email, wardNumber, secretCode } = req.body;
+
+        if (secretCode !== process.env.ADMIN_REGISTRATION_SECRET) {
+            return res.status(403).json({ success: false, message: "Invalid admin secret code" });
+        }
+
+        const missingFields = validateRequiredFields(req.body, ["username", "email", "password", "wardNumber", "secretCode"]);
+        if (missingFields.length > 0) {
+            return res.status(400).json({ success: false, message: `Missing required fields: ${missingFields.join(", ")}` });
+        }
+
+        const passwordError = validatePassword(password);
+        if (passwordError) {
+            return res.status(400).json({ success: false, message: passwordError });
+        }
 
         // Check if admin already exists
         const existingAdmin = await Admin.findOne({ 
@@ -71,7 +101,7 @@ router.post("/register", async (req, res) => {
         // Create new admin
         const newAdmin = new Admin({
             username,
-            password, // In production, hash this with bcrypt
+            password: await bcrypt.hash(password, 12),
             email,
             wardNumber: wardNumber || ""
         });
@@ -100,15 +130,14 @@ router.post("/register", async (req, res) => {
 // ==========================================
 // 3. VERIFY SESSION (CHECK IF LOGGED IN)
 // ==========================================
-router.get("/verify", async (req, res) => {
-    // For client-side session check
-    res.json({ success: true, message: "Verification endpoint" });
+router.get("/verify", requireRole("admin"), async (req, res) => {
+    res.json({ success: true, adminId: req.auth.id, role: req.auth.role });
 });
 
 // ==========================================
 // 4. GET ALL ADMINS (For debugging)
 // ==========================================
-router.get("/list", async (req, res) => {
+router.get("/list", requireRole("admin"), async (req, res) => {
     try {
         const admins = await Admin.find().select("-password");
         res.json(admins);

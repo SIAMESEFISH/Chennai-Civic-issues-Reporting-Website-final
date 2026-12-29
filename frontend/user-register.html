@@ -170,22 +170,22 @@
 
 <header class="navbar">
     <div class="logo">
-        🌿 <strong>Chennai Civic-Issues Reporting System</strong>
+        <strong>Chennai Civic-Issues Reporting System</strong>
     </div>
     <nav>
         <a href="index.html">Home</a>
         <a href="report.html">Report Issue</a>
-        <button id="themeToggle" class="theme-btn">🌙</button>
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme"></button>
     </nav>
 </header>
 
 <div class="login-container">
     <div class="login-card">
-        <h2>📝 Create User Account</h2>
+        <h2>Create User Account</h2>
         <p>Register to track your complaints and access the dashboard</p>
 
         <div class="info-box">
-            ℹ️ Create a free account to report and track civic issues in your area.
+            Create a free account to report and track civic issues in your area.
         </div>
 
         <div id="errorMessage" class="error-message"></div>
@@ -224,7 +224,9 @@
                         name="password" 
                         placeholder="Create password"
                         required
-                        minlength="6"
+                        minlength="8"
+                        pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}"
+                        title="Use 8+ characters with uppercase, lowercase, and a number"
                     >
                 </div>
 
@@ -241,32 +243,36 @@
             </div>
 
             <div class="form-group">
-                <label for="phone">Phone Number</label>
+                <label for="phone">Phone Number *</label>
                 <input 
                     type="tel" 
                     id="phone" 
                     name="phone" 
-                    placeholder="+91 1234567890 (Optional)"
+                    placeholder="+91 1234567890"
+                    required
+                    pattern="[+]?[0-9 ()-]{10,15}"
                 >
             </div>
 
             <div class="form-group">
-                <label for="address">Address</label>
+                <label for="address">Address *</label>
                 <input 
                     type="text" 
                     id="address" 
                     name="address" 
-                    placeholder="Your address (Optional)"
+                    placeholder="Your address"
+                    required
                 >
             </div>
 
             <div class="form-group">
-                <label for="wardNumber">Ward Number</label>
+                <label for="wardNumber">Ward Number *</label>
                 <input 
                     type="text" 
                     id="wardNumber" 
                     name="wardNumber" 
-                    placeholder="e.g., Ward 1, Ward 2, Ward 3 (Optional)"
+                    placeholder="e.g., Ward 1, Ward 2, Ward 3"
+                    required
                 >
             </div>
 
@@ -280,14 +286,15 @@
         </div>
 
         <div class="back-link">
-            <a href="index.html">← Back to Home</a>
+            <a href="index.html">Back to Home</a>
         </div>
     </div>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script>
-    const API_URL = "http://localhost:5000/api/users";
+    const API_URL = API_ORIGIN + "/api/users";
 
     async function handleRegister(event) {
         event.preventDefault();

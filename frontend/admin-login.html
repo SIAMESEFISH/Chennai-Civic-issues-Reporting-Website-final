@@ -169,18 +169,18 @@
 
 <header class="navbar">
     <div class="logo">
-        🌿 <strong>Chennai Civic-Issues Reporting System</strong>
+        <strong>Chennai Civic-Issues Reporting System</strong>
     </div>
     <nav>
         <a href="index.html">Home</a>
         <a href="dashboard.html">Dashboard</a>
-        <button id="themeToggle" class="theme-btn">🌙</button>
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme"></button>
     </nav>
 </header>
 
 <div class="login-container">
     <div class="login-card">
-        <h2>🔐 Admin Login</h2>
+        <h2>Admin Login</h2>
         <p>Access the administrative control panel</p>
 
         <div id="errorMessage" class="error-message"></div>
@@ -219,14 +219,15 @@
         </div>
 
         <div class="back-link">
-            <a href="index.html">← Back to Home</a>
+            <a href="index.html">Back to Home</a>
         </div>
     </div>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script>
-    const API_URL = "http://localhost:5000/api/auth";
+    const API_URL = API_ORIGIN + "/api/auth";
 
     async function handleLogin(event) {
         event.preventDefault();
@@ -259,6 +260,7 @@
             if (data.success) {
                 // Store admin session
                 localStorage.setItem("adminLoggedIn", "true");
+                localStorage.setItem("adminToken", data.token);
                 localStorage.setItem("adminUsername", data.admin.username);
                 localStorage.setItem("adminId", data.admin.id);
                 localStorage.setItem("adminWardNumber", data.admin.wardNumber || "");

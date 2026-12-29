@@ -18,7 +18,7 @@ The system provides separate experiences for citizens, administrators, and field
 
 > Add your YouTube demonstration video here.
 
-`https://www.youtube.com/watch?v=BieOYafL3q8&t=3s`
+`https://youtu.be/BieOYafL3q8`
 
 The demonstration showcases the complete workflow of the Chennai Civic Issues Reporting System, including complaint reporting, tracking, administration, and worker management.
 
@@ -118,7 +118,7 @@ Worker
 ## How to run locally?
 1. Clone the repo:
    
-git clone https://github.com/omsalokhe/CivicConnect-Smart-Complaint-Reporting-System
+git clone git clone https://github.com/SIAMESEFISH/Chennai-Civic-issues-Reporting-Website-final.git
 
 2. Install dependencies
    
@@ -129,9 +129,70 @@ npm install
 node server.js
 
 4. Open frontend
-   
+
 Open index.html using Live Server
 
+## Deploying with Netlify and Render
+
+Netlify hosts the static frontend, while Render hosts the Express API. MongoDB Atlas stores the application data.
+
+### 1. Prepare MongoDB Atlas
+
+1. Create a MongoDB Atlas cluster and database user.
+2. In **Network Access**, allow the Render service to connect. For a demo, `0.0.0.0/0` is the simplest option; restrict it further for production.
+3. Copy the Atlas connection string. Do not commit it to Git.
+
+### 2. Deploy the backend to Render
+
+Create a new **Web Service** from this GitHub repository with:
+
+- **Root Directory:** `backend`
+- **Runtime:** `Node`
+- **Build Command:** `npm install`
+- **Start Command:** `npm start`
+
+Add these environment variables in Render:
+
+```text
+MONGODB_URI=<your MongoDB Atlas connection string>
+PORT=10000
+```
+
+After the first deploy, verify that the Render URL displays `Server is working`, for example:
+`https://your-backend.onrender.com/`
+
+### 3. Point the frontend to the backend
+
+Before deploying the frontend, edit [`frontend/js/config.js`](frontend/js/config.js) and replace the local URL with the Render URL:
+
+```js
+window.API_ORIGIN = "https://your-backend.onrender.com";
+```
+
+Do not add a trailing slash. Commit and push this change.
+
+### 4. Deploy the frontend to Netlify
+
+1. Open Netlify and choose **Add new site > Import an existing project**.
+2. Connect the GitHub repository.
+3. Set **Base directory** to empty.
+4. Set **Publish directory** to `frontend`.
+5. Leave the build command empty.
+6. Deploy the site.
+
+The included [`netlify.toml`](netlify.toml) already sets the publish directory and keeps direct page navigation working.
+
+### 5. Verify the deployment
+
+Open the Netlify URL and test:
+
+- user registration and login;
+- complaint submission with an image;
+- admin login and worker management;
+- worker login and task updates;
+- complaint tracking and image display.
+
+If requests fail in the browser, check the browser console, confirm that `API_ORIGIN` is the Render URL, and verify that the Render service is running. The backend currently uses local disk storage for uploads; files can be lost when a Render service restarts, so use persistent/object storage for production.
 
 
 

@@ -1,8 +1,8 @@
 // ==========================================
 // 0. CONFIGURATION
 // ==========================================
-const API_URL = "http://localhost:5000/api/complaints";
-const WORKER_API_URL = "http://localhost:5000/api/workers";
+const API_URL = API_ORIGIN + "/api/complaints";
+const WORKER_API_URL = API_ORIGIN + "/api/workers";
 
 let allWorkers = [];
 
@@ -45,14 +45,14 @@ async function loadAdminComplaints() {
                 workerDisplay += `<div style="font-size: 11px; color: #3b82f6;">Started: ${new Date(workStarted).toLocaleString()}</div>`;
             }
             if (workCompleted) {
-                workerDisplay += `<div style="font-size: 11px; color: #16a34a;">✅ Completed: ${new Date(workCompleted).toLocaleString()}</div>`;
+                workerDisplay += `<div style="font-size: 11px; color: #16a34a;">Completed: ${new Date(workCompleted).toLocaleString()}</div>`;
             }
             if (workerNotes) {
-                workerDisplay += `<div style="font-size: 11px; color: #6b7280; margin-top: 4px;">📝 ${workerNotes.substring(0, 50)}${workerNotes.length > 50 ? '...' : ''}</div>`;
+                workerDisplay += `<div style="font-size: 11px; color: #6b7280; margin-top: 4px;">${workerNotes.substring(0, 50)}${workerNotes.length > 50 ? '...' : ''}</div>`;
             }
 
             const resolvedProofDisplay = resolvedImage
-                ? `<img src="http://localhost:5000/uploads/${resolvedImage}" width="80" onclick="openImageModal('http://localhost:5000/uploads/${resolvedImage}', 'Resolved proof - ${c.complaintId}')" title="Click to view resolved proof">`
+                ? `<img src="${getImageUrl(resolvedImage)}" width="80" onclick="openImageModal('${getImageUrl(resolvedImage)}', 'Resolved proof - ${c.complaintId}')" title="Click to view resolved proof">`
                 : '<span style="color: #6b7280; font-size: 12px;">Not uploaded</span>';
 
             let userVerificationDisplay = '<span style="color: #6b7280; font-size: 12px;">Not verified</span>';
@@ -61,7 +61,7 @@ async function loadAdminComplaints() {
                     ? new Date(userVerification.verifiedAt).toLocaleString()
                     : 'Verified';
                 userVerificationDisplay = `
-                    <span style="color: #16a34a; font-weight: 600; font-size: 12px;">✅ Verified</span>
+                    <span style="color: #16a34a; font-weight: 600; font-size: 12px;">Verified</span>
                     <div style="font-size: 11px; color: #6b7280;">By: ${userVerification.verifiedByName || 'User'}</div>
                     <div style="font-size: 11px; color: #6b7280;">At: ${verifiedAt}</div>
                 `;
@@ -72,7 +72,7 @@ async function loadAdminComplaints() {
                     <td>${c.complaintId}</td>
                     <td>${c.name}</td>
                     <td>
-                        ${c.image ? `<img src="http://localhost:5000/uploads/${c.image}" width="80" onclick="openImageModal('http://localhost:5000/uploads/${c.image}', 'ID: ${c.complaintId} - ${c.category}')" title="Click to view full size">` : "No Image"}
+                        ${c.image ? `<img src="${getImageUrl(c.image)}" width="80" onclick="openImageModal('${getImageUrl(c.image)}', 'ID: ${c.complaintId} - ${c.category}')" title="Click to view full size">` : "No Image"}
                     </td>
                     <td>${c.category}</td>
                     <td>${c.wardNumber || c.area}</td>
@@ -127,7 +127,9 @@ async function loadAdminComplaints() {
 // Load workers for assignment
 async function loadWorkers() {
     try {
-        const res = await fetch(WORKER_API_URL);
+        const res = await fetch(WORKER_API_URL, {
+            headers: getAuthHeaders("admin")
+        });
         allWorkers = await res.json();
     } catch (err) {
         console.error("Error loading workers:", err);
@@ -144,7 +146,7 @@ async function markResolved(btn) {
     try {
         const res = await fetch(`${API_URL}/${id}`, {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...getAuthHeaders("admin") },
             body: JSON.stringify({ status: "Resolved" })
         });
 
@@ -165,7 +167,10 @@ async function deleteComplaint(btn) {
     if (!confirm("Are you sure you want to permanently delete this complaint?")) return;
 
     try {
-        const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        const res = await fetch(`${API_URL}/${id}`, {
+            method: "DELETE",
+            headers: getAuthHeaders("admin")
+        });
 
         if (!res.ok) {
             const msg = await res.json();
@@ -330,16 +335,18 @@ function closeImageModal() {
 // ==========================================
 // 6. WORKER ASSIGNMENT FUNCTIONS
 // ==========================================
+function normalizeWard(value) {
+    return String(value || "")
+        .toLowerCase()
+        .replace(/[^0-9]/g, "")
+        .trim();
+}
+
 function showAssignDialog(complaintId, wardNumber) {
-    // Filter workers by ward - check if worker's assigned wards include the complaint's ward
+    const complaintWard = normalizeWard(wardNumber);
     const availableWorkers = allWorkers.filter(w => {
         if (!w.isActive) return false;
-        
-        // Check if worker's assigned ward contains this ward number
-        const workerWards = w.assignedWard.toLowerCase();
-        const complaintWard = wardNumber.toLowerCase();
-        
-        return workerWards.includes(complaintWard);
+        return !complaintWard || normalizeWard(w.assignedWard) === complaintWard;
     });
 
     if (availableWorkers.length === 0) {
@@ -366,15 +373,10 @@ function showAssignDialog(complaintId, wardNumber) {
 }
 
 function showReassignDialog(complaintId, wardNumber, currentWorkerId) {
-    // Filter workers by ward, excluding current worker
+    const complaintWard = normalizeWard(wardNumber);
     const availableWorkers = allWorkers.filter(w => {
         if (!w.isActive || w.workerId === currentWorkerId) return false;
-        
-        // Check if worker's assigned ward contains this ward number
-        const workerWards = w.assignedWard.toLowerCase();
-        const complaintWard = wardNumber.toLowerCase();
-        
-        return workerWards.includes(complaintWard);
+        return !complaintWard || normalizeWard(w.assignedWard) === complaintWard;
     });
 
     if (availableWorkers.length === 0) {
@@ -406,7 +408,7 @@ async function assignWorkerToTask(complaintId, workerId, workerName) {
     try {
         const res = await fetch(`${API_URL}/${complaintId}/assign`, {
             method: "PUT",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...getAuthHeaders("admin") },
             body: JSON.stringify({
                 workerId,
                 workerName,
@@ -420,7 +422,7 @@ async function assignWorkerToTask(complaintId, workerId, workerName) {
             return;
         }
 
-        alert(`✅ Task assigned to ${workerName}`);
+        alert(`Task assigned to ${workerName}`);
         loadAdminComplaints();
     } catch (err) {
         console.error(err);
@@ -436,7 +438,7 @@ async function unassignWorker(complaintId) {
     try {
         const res = await fetch(`${API_URL}/${complaintId}/unassign`, {
             method: "PUT",
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json", ...getAuthHeaders("admin") }
         });
 
         if (!res.ok) {
@@ -444,7 +446,7 @@ async function unassignWorker(complaintId) {
             return;
         }
 
-        alert("✅ Task unassigned successfully");
+        alert("Task unassigned successfully");
         loadAdminComplaints();
     } catch (err) {
         console.error(err);

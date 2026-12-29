@@ -10,7 +10,7 @@
 <body>
 
 <header class="navbar">
-    <div class="logo">🌿 <strong>Chennai Civic-Issues Reporting System</strong></div>
+    <div class="logo"><strong>Chennai Civic-Issues Reporting System</strong></div>
     <nav>
         <a href="index.html">Home</a>
         <a href="admin.html">Dashboard</a>
@@ -20,18 +20,18 @@
         <button onclick="handleLogout()" style="background: #dc2626; color: white; padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; margin-left: 10px;">
             Logout
         </button>
-        <button id="themeToggle" class="theme-btn">🌙</button>
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme"></button>
     </nav>
 </header>
 
 <div style="margin: 40px; display: flex; justify-content: space-between; align-items: center;">
     <h2 style="margin: 0;">Admin Control Panel</h2>
     <button onclick="loadAdminComplaints()" style="background: #16a34a; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600;">
-        🔄 Refresh Dashboard
+        Refresh Dashboard
     </button>
 </div>
 <div style="margin: 0 40px 20px; padding: 10px; background: #dcfce7; border-left: 4px solid #16a34a; border-radius: 4px; font-size: 14px;">
-    ℹ️ Dashboard auto-refreshes every 30 seconds to show worker updates in real-time
+    Dashboard auto-refreshes every 30 seconds to show worker updates in real-time
 </div>
 
 <table>
@@ -74,7 +74,7 @@
         const welcomeSpan = document.getElementById("adminWelcome");
         const adminWardNumber = localStorage.getItem("adminWardNumber");
         if (welcomeSpan && adminUsername) {
-            const wardText = adminWardNumber ? ` | 📍 ${adminWardNumber}` : "";
+            const wardText = adminWardNumber ? ` | ${adminWardNumber}` : "";
             welcomeSpan.textContent = `Welcome, ${adminUsername}${wardText}`;
         }
     })();
@@ -86,11 +86,13 @@
             localStorage.removeItem("adminUsername");
             localStorage.removeItem("adminId");
             localStorage.removeItem("adminWardNumber");
+            localStorage.removeItem("adminToken");
             window.location.href = "admin-login.html";
         }
     }
 </script>
 
+<script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script src="js/admin.js"></script>
 

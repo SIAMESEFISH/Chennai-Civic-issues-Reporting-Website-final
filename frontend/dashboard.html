@@ -216,7 +216,7 @@
 <body>
 
 <header class="navbar">
-    <div class="logo">🌿 <strong>Chennai Civic-Issues Reporting System</strong></div>
+    <div class="logo"><strong>Chennai Civic-Issues Reporting System</strong></div>
     <nav>
         <a href="index.html">Home</a>
         <a href="report.html">Report Issue</a>
@@ -225,7 +225,7 @@
         <button onclick="handleUserLogout()" id="logoutBtn" style="background: #dc2626; color: white; padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; margin-left: 10px; display: none;">
             Logout
         </button>
-        <button id="themeToggle" class="theme-btn">🌙</button>
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme"></button>
     </nav>
 </header>
 
@@ -280,7 +280,7 @@
         </div>
 
         <div class="card" style="flex: 1; min-width: 0;">
-            <h3>📍 Live Incident Map</h3>
+            <h3>Live Incident Map</h3>
             <div id="adminMap" style="height: 400px; width: 100%; border-radius: 8px; border: 1px solid #ccc;"></div>
             <div class="map-legend">
                 <div class="legend-label">Legend:</div>
@@ -310,6 +310,7 @@
 
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script src="js/admin_map.js"></script>
 
@@ -332,7 +333,7 @@
         const userWardNumber = localStorage.getItem("userWardNumber");
         
         if (welcomeSpan && userName) {
-            const wardText = userWardNumber ? ` | 📍 ${userWardNumber}` : "";
+            const wardText = userWardNumber ? ` | ${userWardNumber}` : "";
             welcomeSpan.textContent = `Welcome, ${userName}!${wardText}`;
         }
         
@@ -349,6 +350,7 @@
             localStorage.removeItem("userEmail");
             localStorage.removeItem("userId");
             localStorage.removeItem("userWardNumber");
+            localStorage.removeItem("userToken");
             window.location.href = "user-login.html";
         }
     }

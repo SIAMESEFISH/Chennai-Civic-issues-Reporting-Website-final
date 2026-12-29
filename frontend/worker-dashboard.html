@@ -349,20 +349,20 @@
 <body>
 
 <header class="navbar">
-    <div class="logo">🌿 <strong>Chennai Civic-Issues Reporting System</strong></div>
+    <div class="logo"><strong>Chennai Civic-Issues Reporting System</strong></div>
     <nav>
         <a href="index.html">Home</a>
         <span id="workerWelcome" style="color: #16a34a; font-weight: 500; margin-left: 15px;"></span>
         <button onclick="handleWorkerLogout()" style="background: #dc2626; color: white; padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; margin-left: 10px;">
             Logout
         </button>
-        <button id="themeToggle" class="theme-btn">🌙</button>
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme"></button>
     </nav>
 </header>
 
 <div class="worker-dashboard">
     <div class="dashboard-header">
-        <h1>👷 Worker Dashboard</h1>
+        <h1>Worker Dashboard</h1>
         <p style="margin: 0;">Assigned Ward Number: <strong id="assignedWard">Loading...</strong></p>
     </div>
 
@@ -386,7 +386,7 @@
     </div>
 
     <div class="tasks-section">
-        <h2 style="margin-top: 0;">📋 My Tasks</h2>
+<h2 style="margin-top: 0;">My Tasks</h2>
         
         <div class="filter-tabs">
             <button class="filter-tab active" onclick="filterTasks('all')">All Tasks</button>
@@ -401,6 +401,7 @@
     </div>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script>
     let allTasks = [];
@@ -438,6 +439,7 @@
             localStorage.removeItem("workerWard");
             localStorage.removeItem("workerWardNumber");
             localStorage.removeItem("workerSpecialization");
+            localStorage.removeItem("workerToken");
             window.location.href = "worker-login.html";
         }
     }
@@ -446,7 +448,9 @@
         const workerId = localStorage.getItem("workerId");
         
         try {
-            const res = await fetch(`http://localhost:5000/api/workers/${workerId}/tasks`);
+            const res = await fetch(`${API_ORIGIN}/api/workers/${workerId}/tasks`, {
+                headers: getAuthHeaders("worker")
+            });
             const tasks = await res.json();
             
             allTasks = tasks;
@@ -456,7 +460,7 @@
             console.error("Error loading tasks:", err);
             document.getElementById("tasksContainer").innerHTML = `
                 <div class="empty-state">
-                    <div class="empty-state-icon">⚠️</div>
+                    <div class="empty-state-icon" aria-hidden="true"></div>
                     <p>Failed to load tasks. Please try again.</p>
                 </div>
             `;
@@ -498,7 +502,7 @@
         if (tasks.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
-                    <div class="empty-state-icon">📭</div>
+                    <div class="empty-state-icon" aria-hidden="true"></div>
                     <p>No tasks found</p>
                 </div>
             `;
@@ -527,37 +531,37 @@
 
                     <div class="task-meta">
                         <div class="meta-item">
-                            <span class="meta-label">📍 Ward Number</span>
+                            <span class="meta-label">Ward Number</span>
                             <span class="meta-value">${task.wardNumber || 'Not specified'}</span>
                         </div>
                         <div class="meta-item">
-                            <span class="meta-label">🏠 Address</span>
+                            <span class="meta-label">Address</span>
                             <span class="meta-value">${task.area}</span>
                         </div>
                         <div class="meta-item">
-                            <span class="meta-label">📊 Report Count</span>
+                            <span class="meta-label">Report Count</span>
                             <span class="meta-value">${task.reportCount || 1} reports</span>
                         </div>
                         <div class="meta-item">
-                            <span class="meta-label">📅 Reported Date</span>
+                            <span class="meta-label">Reported Date</span>
                             <span class="meta-value">${new Date(task.createdAt).toLocaleDateString()}</span>
                         </div>
                         <div class="meta-item">
-                            <span class="meta-label">⏱️ Assigned Date</span>
+                            <span class="meta-label">Assigned Date</span>
                             <span class="meta-value">${task.assignedTo?.assignedAt ? new Date(task.assignedTo.assignedAt).toLocaleDateString() : 'N/A'}</span>
                         </div>
                     </div>
 
                     ${task.image ? `
                         <div style="margin: 15px 0;">
-                            <img src="http://localhost:5000/uploads/${task.image}" style="max-width: 100%; max-height: 300px; border-radius: 8px;" alt="Complaint Image">
+                            <img src="${getImageUrl(task.image)}" style="max-width: 100%; max-height: 300px; border-radius: 8px;" alt="Complaint Image">
                         </div>
                     ` : ''}
 
                     <div class="task-actions">
                         ${task.status === "Pending" ? `
                             <button class="btn-start" onclick="updateTaskStatus('${task.complaintId}', 'In Progress')">
-                                🚀 Start Work
+                                Start Work
                             </button>
                         ` : ''}
                         
@@ -569,20 +573,20 @@
                                 <div class="proof-preview" id="proofPreview-${task.complaintId}"></div>
                             </div>
                             <button class="btn-complete" onclick="showNotesDialog('${task.complaintId}')">
-                                ✅ Upload & Mark Complete
+                                Upload & Mark Complete
                             </button>
                         ` : ''}
 
                         ${task.latitude && task.longitude ? `
                             <button class="btn-view" onclick="viewLocation(${task.latitude}, ${task.longitude})">
-                                🗺️ View Location
+                                View Location
                             </button>
                         ` : ''}
                     </div>
 
                     ${task.status === "In Progress" || task.status === "Resolved" ? `
                         <div class="notes-section">
-                            <strong>📝 Work Notes:</strong>
+                            <strong>Work Notes:</strong>
                             <div style="margin-top: 8px; color: #374151;">
                                 ${task.workProgress?.workerNotes || 'No notes added yet'}
                             </div>
@@ -591,9 +595,9 @@
 
                     ${task.workProgress?.resolvedImage ? `
                         <div style="margin-top: 12px;">
-                            <strong style="font-size: 14px; color: #16a34a;">📷 Uploaded Resolved Proof</strong>
+                            <strong style="font-size: 14px; color: #16a34a;">Uploaded Resolved Proof</strong>
                             <div style="margin-top: 8px;">
-                                <img src="http://localhost:5000/uploads/${task.workProgress.resolvedImage}" style="max-width: 100%; max-height: 220px; border-radius: 8px; border: 2px solid #bbf7d0;" alt="Resolved Proof Image">
+                                <img src="${getImageUrl(task.workProgress.resolvedImage)}" style="max-width: 100%; max-height: 220px; border-radius: 8px; border: 2px solid #bbf7d0;" alt="Resolved Proof Image">
                             </div>
                         </div>
                     ` : ''}
@@ -606,9 +610,9 @@
         const workerId = localStorage.getItem("workerId");
         
         try {
-            const res = await fetch(`http://localhost:5000/api/workers/tasks/${complaintId}/progress`, {
+            const res = await fetch(`${API_ORIGIN}/api/workers/tasks/${complaintId}/progress`, {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...getAuthHeaders("worker") },
                 body: JSON.stringify({ workerId, status })
             });
 
@@ -619,7 +623,7 @@
             }
 
             const result = await res.json();
-            alert(`✅ Task status updated to: ${status}\n\nThe admin dashboard has been updated automatically.`);
+            alert(`Task status updated to: ${status}\n\nThe admin dashboard has been updated automatically.`);
             loadTasks(); // Reload tasks
         } catch (err) {
             console.error(err);
@@ -664,8 +668,9 @@
         formData.append("resolvedImage", resolvedFile);
         
         try {
-            const res = await fetch(`http://localhost:5000/api/workers/tasks/${complaintId}/progress`, {
+            const res = await fetch(`${API_ORIGIN}/api/workers/tasks/${complaintId}/progress`, {
                 method: "PUT",
+                headers: getAuthHeaders("worker"),
                 body: formData
             });
 
@@ -676,7 +681,7 @@
             }
 
             const result = await res.json();
-            alert("✅ Task completed successfully with proof photo!\n\nThe admin and users can now verify the resolved image.");
+            alert("Task completed successfully with proof photo!\n\nThe admin and users can now verify the resolved image.");
             loadTasks();
         } catch (err) {
             console.error(err);

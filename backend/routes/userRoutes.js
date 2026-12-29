@@ -1,5 +1,9 @@
 import express from "express";
+import bcrypt from "bcryptjs";
 import User from "../models/User.js";
+import { createToken, requireRole } from "../middleware/auth.js";
+import { validatePassword, validateRequiredFields } from "../utils/validation.js";
+import { sendLoginNotification } from "../utils/email.js";
 
 const router = express.Router();
 
@@ -9,6 +13,16 @@ const router = express.Router();
 router.post("/register", async (req, res) => {
     try {
         const { name, email, password, phone, address, wardNumber } = req.body;
+
+        const missingFields = validateRequiredFields(req.body, ["name", "email", "password", "phone", "address", "wardNumber"]);
+        if (missingFields.length > 0) {
+            return res.status(400).json({ success: false, message: `Missing required fields: ${missingFields.join(", ")}` });
+        }
+
+        const passwordError = validatePassword(password);
+        if (passwordError) {
+            return res.status(400).json({ success: false, message: passwordError });
+        }
 
         // Check if user already exists
         const existingUser = await User.findOne({ email });
@@ -24,7 +38,7 @@ router.post("/register", async (req, res) => {
         const newUser = new User({
             name,
             email,
-            password, // In production, hash this with bcrypt
+            password: await bcrypt.hash(password, 12),
             phone: phone || "",
             address: address || "",
             wardNumber: wardNumber || ""
@@ -68,18 +82,30 @@ router.post("/login", async (req, res) => {
             });
         }
 
-        // Simple password check (in production, use bcrypt)
-        if (user.password !== password) {
+        const passwordMatches = user.password.startsWith("$2")
+            ? await bcrypt.compare(password, user.password)
+            : user.password === password;
+
+        if (!passwordMatches) {
             return res.status(401).json({ 
                 success: false, 
                 message: "Invalid email or password" 
             });
         }
 
-        // Login successful
+        if (!user.password.startsWith("$2")) {
+            user.password = await bcrypt.hash(password, 12);
+            await user.save();
+        }
+
+        const token = createToken({ id: user._id.toString(), role: "user", email: user.email });
+
+        await sendLoginNotification({ to: user.email, role: "User", name: user.name }).catch(error => console.error("Login email failed:", error.message));
+
         res.json({ 
             success: true, 
             message: "Login successful",
+            token,
             user: {
                 id: user._id,
                 name: user.name,
@@ -102,7 +128,7 @@ router.post("/login", async (req, res) => {
 // ==========================================
 // 3. GET USER PROFILE
 // ==========================================
-router.get("/profile/:userId", async (req, res) => {
+router.get("/profile/:userId", requireRole("user"), async (req, res) => {
     try {
         const user = await User.findById(req.params.userId).select("-password");
         
@@ -125,7 +151,7 @@ router.get("/profile/:userId", async (req, res) => {
 // ==========================================
 // 4. GET ALL USERS (For debugging)
 // ==========================================
-router.get("/list", async (req, res) => {
+router.get("/list", requireRole("admin"), async (req, res) => {
     try {
         const users = await User.find().select("-password");
         res.json(users);

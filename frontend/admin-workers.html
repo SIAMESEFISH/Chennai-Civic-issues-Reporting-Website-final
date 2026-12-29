@@ -345,7 +345,7 @@
 <body>
 
 <header class="navbar">
-    <div class="logo">🌿 <strong>Chennai Civic-Issues Reporting System</strong></div>
+    <div class="logo"><strong>Chennai Civic-Issues Reporting System</strong></div>
     <nav>
         <a href="index.html">Home</a>
         <a href="admin.html">Dashboard</a>
@@ -355,15 +355,15 @@
         <button onclick="handleLogout()" style="background: #dc2626; color: white; padding: 6px 14px; border: none; border-radius: 6px; cursor: pointer; margin-left: 10px;">
             Logout
         </button>
-        <button id="themeToggle" class="theme-btn">🌙</button>
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme"></button>
     </nav>
 </header>
 
 <div class="worker-management">
     <div class="section-header">
-        <h2>👷 Worker Management</h2>
+        <h2>Worker Management</h2>
         <button class="btn-add-worker" onclick="openAddWorkerModal()">
-            ➕ Add New Worker
+            Add New Worker
         </button>
     </div>
 
@@ -393,7 +393,7 @@
 
             <div class="form-group">
                 <label for="workerPassword">Password *</label>
-                <input type="password" id="workerPassword" required placeholder="Create a password">
+                <input type="password" id="workerPassword" required minlength="8" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}" title="Use 8+ characters with uppercase, lowercase, and a number" placeholder="Create a password">
             </div>
 
             <div class="form-group">
@@ -403,12 +403,12 @@
 
             <div class="form-group">
                 <label for="workerWard">Assigned Ward Number *</label>
-                <input type="text" id="workerWard" required placeholder="e.g., Ward 1, Ward 2, Ward 3">
+                <input type="text" id="workerWard" required placeholder="Admin ward (for example, Ward 10)">
             </div>
 
             <div class="form-group">
                 <label for="workerSpecialization">Specialization</label>
-                <select id="workerSpecialization">
+                <select id="workerSpecialization" required>
                     <option value="General">General Maintenance</option>
                     <option value="Road Damage">Road Damage</option>
                     <option value="Garbage">Garbage Collection</option>
@@ -424,6 +424,7 @@
     </div>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script>
     // Authentication Check
@@ -437,6 +438,9 @@
         }
 
         const welcomeSpan = document.getElementById("adminWelcome");
+        const adminWardInput = document.getElementById("workerWard");
+        const adminWard = localStorage.getItem("adminWardNumber") || "";
+        if (adminWardInput) adminWardInput.value = adminWard;
         if (welcomeSpan && adminUsername) {
             welcomeSpan.textContent = `Welcome, ${adminUsername}`;
         }
@@ -447,6 +451,7 @@
             localStorage.removeItem("adminLoggedIn");
             localStorage.removeItem("adminUsername");
             localStorage.removeItem("adminId");
+            localStorage.removeItem("adminToken");
             window.location.href = "admin-login.html";
         }
     }
@@ -454,7 +459,9 @@
     // Load Workers
     async function loadWorkers() {
         try {
-            const res = await fetch("http://localhost:5000/api/workers");
+            const res = await fetch(API_ORIGIN + "/api/workers", {
+                headers: getAuthHeaders("admin")
+            });
             const workers = await res.json();
 
             const grid = document.getElementById("workersGrid");
@@ -462,7 +469,7 @@
             if (workers.length === 0) {
                 grid.innerHTML = `
                     <div class="empty-state" style="grid-column: 1 / -1;">
-                        <div class="empty-icon">👷</div>
+                        <div class="empty-icon" aria-hidden="true"></div>
                         <h3>No Workers Registered</h3>
                         <p>Click "Add New Worker" to register your first field worker.</p>
                     </div>
@@ -473,9 +480,9 @@
             grid.innerHTML = workers.map(worker => `
                 <div class="worker-card">
                     <div class="worker-header">
-                        <div class="worker-icon">👷</div>
+                        <div class="worker-icon" aria-hidden="true"></div>
                         <span class="worker-status ${worker.isActive ? 'status-active' : 'status-inactive'}">
-                            ${worker.isActive ? '✓ Active' : '✗ Inactive'}
+                            ${worker.isActive ? 'Active' : 'Inactive'}
                         </span>
                     </div>
 
@@ -484,19 +491,19 @@
 
                     <div class="worker-info">
                         <div class="info-row">
-                            <span class="info-label">📧 Email</span>
+                            <span class="info-label">Email</span>
                             <span class="info-value">${worker.email}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-label">📱 Phone</span>
+                            <span class="info-label">Phone</span>
                             <span class="info-value">${worker.phone}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-label">📍 Ward Number</span>
+                            <span class="info-label">Ward Number</span>
                             <span class="info-value">${worker.assignedWard}</span>
                         </div>
                         <div class="info-row">
-                            <span class="info-label">🔧 Specialization</span>
+                            <span class="info-label">Specialization</span>
                             <span class="info-value">${worker.specialization}</span>
                         </div>
                     </div>
@@ -531,11 +538,13 @@
     // Modal Functions
     function openAddWorkerModal() {
         document.getElementById("addWorkerModal").style.display = "block";
+        document.getElementById("workerWard").value = localStorage.getItem("adminWardNumber") || "";
     }
 
     function closeAddWorkerModal() {
         document.getElementById("addWorkerModal").style.display = "none";
         document.getElementById("addWorkerForm").reset();
+        document.getElementById("workerWard").value = localStorage.getItem("adminWardNumber") || "";
     }
 
     // Close modal when clicking outside
@@ -562,9 +571,9 @@
         console.log("Submitting worker data:", workerData);
 
         try {
-            const res = await fetch("http://localhost:5000/api/workers/register", {
+            const res = await fetch(API_ORIGIN + "/api/workers/register", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...getAuthHeaders("admin") },
                 body: JSON.stringify(workerData)
             });
 
@@ -588,7 +597,7 @@
                 return;
             }
 
-            alert(`✅ Worker registered successfully!\n\nWorker ID: ${data.workerId}\nEmail: ${workerData.email}\nPassword: ${workerData.password}\n\nPlease save these credentials.`);
+            alert(`Worker registered successfully!\n\nWorker ID: ${data.workerId}\nEmail: ${workerData.email}\nPlease provide the password through a secure channel.`);
             closeAddWorkerModal();
             loadWorkers();
         } catch (err) {
@@ -600,9 +609,9 @@
     // Toggle Worker Status
     async function toggleWorkerStatus(workerId, isActive) {
         try {
-            const res = await fetch(`http://localhost:5000/api/workers/${workerId}`, {
+            const res = await fetch(`${API_ORIGIN}/api/workers/${workerId}`, {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...getAuthHeaders("admin") },
                 body: JSON.stringify({ isActive })
             });
 
@@ -626,8 +635,9 @@
         }
 
         try {
-            const res = await fetch(`http://localhost:5000/api/workers/${workerId}`, {
-                method: "DELETE"
+            const res = await fetch(`${API_ORIGIN}/api/workers/${workerId}`, {
+                method: "DELETE",
+                headers: getAuthHeaders("admin")
             });
 
             if (!res.ok) {

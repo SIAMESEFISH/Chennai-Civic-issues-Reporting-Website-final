@@ -122,20 +122,20 @@
 <body>
 
 <header class="navbar">
-    <div class="logo">🌿 <strong>Chennai Civic-Issues Reporting System</strong></div>
+    <div class="logo"><strong>Chennai Civic-Issues Reporting System</strong></div>
     <nav>
         <a href="index.html">Home</a>
         <a href="user-login.html">User Login</a>
         <a href="admin-login.html">Admin Login</a>
         <a href="worker-login.html">Worker Login</a>
-        <button id="themeToggle" class="theme-btn">🌙</button>
+        <button id="themeToggle" class="theme-btn" aria-label="Toggle theme"></button>
     </nav>
 </header>
 
 <div class="worker-login-container">
     <div class="worker-card">
         <div class="worker-header">
-            <div class="worker-icon">👷</div>
+            <div class="worker-icon" aria-hidden="true"></div>
             <h2>Worker Login</h2>
             <p style="color: #6b7280;">Access your assigned tasks</p>
         </div>
@@ -160,6 +160,7 @@
     </div>
 </div>
 
+<script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script>
     async function handleWorkerLogin(e) {
@@ -169,7 +170,7 @@
         const password = document.getElementById("password").value;
 
         try {
-            const res = await fetch("http://localhost:5000/api/workers/login", {
+            const res = await fetch(API_ORIGIN + "/api/workers/login", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ email, password })
@@ -184,13 +185,14 @@
 
             // Store worker info in localStorage
             localStorage.setItem("workerLoggedIn", "true");
+            localStorage.setItem("workerToken", data.token);
             localStorage.setItem("workerId", data.worker.workerId);
             localStorage.setItem("workerName", data.worker.name);
             localStorage.setItem("workerEmail", data.worker.email);
             localStorage.setItem("workerWardNumber", data.worker.assignedWard);
             localStorage.setItem("workerSpecialization", data.worker.specialization);
 
-            alert(`✅ Welcome, ${data.worker.name}!`);
+            alert(`Welcome, ${data.worker.name}!`);
             window.location.href = "worker-dashboard.html";
 
         } catch (err) {
