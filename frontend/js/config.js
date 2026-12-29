@@ -1,5 +1,5 @@
 // Set this to the public URL of the deployed Express API before publishing.
-window.API_ORIGIN = "http://localhost:5000";
+window.API_ORIGIN = "https://chennai-civic-issues-reporting-website-final-production.up.railway.app";
 
 window.getAuthHeaders = function (role) {
     const token = localStorage.getItem(`${role}Token`);
