@@ -1262,6 +1262,297 @@ body.dark .section-header h2 {
     }
 }
 
+:root {
+    --color-primary: #16a34a;
+    --color-primary-dark: #15803d;
+    --color-text: #1f2937;
+    --color-muted: #6b7280;
+    --color-border: #d1d5db;
+    --color-surface: #ffffff;
+    --radius-sm: 0.5rem;
+    --radius-md: 0.75rem;
+    --shadow-sm: 0 0.125rem 0.5rem rgba(15, 23, 42, 0.08);
+    --shadow-md: 0 0.5rem 1.5rem rgba(15, 23, 42, 0.12);
+    --space-xs: clamp(0.25rem, 0.5vw, 0.5rem);
+    --space-sm: clamp(0.5rem, 1vw, 0.75rem);
+    --space-md: clamp(0.75rem, 1.5vw, 1.25rem);
+    --space-lg: clamp(1.25rem, 3vw, 2.5rem);
+    --container-width: min(1200px, 100%);
+}
+
+html {
+    width: 100%;
+    max-width: 100%;
+    scroll-behavior: smooth;
+}
+
+body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+}
+
+img,
+video,
+canvas,
+svg,
+.leaflet-container {
+    max-width: 100%;
+}
+
+img,
+video {
+    height: auto;
+    object-fit: cover;
+}
+
+button,
+input,
+select,
+textarea,
+a {
+    font: inherit;
+}
+
+button,
+.nav-mobile-toggle,
+.mobile-nav-toggle,
+.theme-btn,
+.language-toggle,
+a.login-link {
+    min-height: 44px;
+}
+
+input,
+select,
+textarea {
+    min-height: 44px;
+}
+
+h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+h2 {
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+h3 {
+    font-size: clamp(1.125rem, 2vw, 1.5rem);
+}
+
+p,
+label,
+input,
+select,
+textarea,
+button,
+nav a,
+td,
+th {
+    font-size: clamp(0.875rem, 1.2vw, 1rem);
+}
+
+main,
+.container,
+.hero-content,
+.features-grid,
+.steps-container,
+.stats-grid,
+.categories-grid,
+.footer-content {
+    width: var(--container-width);
+    max-width: 100%;
+    margin-inline: auto;
+}
+
+.card,
+.login-card,
+.register-card,
+.worker-login-card,
+.admin-login-card {
+    width: min(100% - 24px, 480px);
+    max-width: 100%;
+}
+
+.login-container,
+.register-container,
+.worker-login-container,
+.card {
+    min-width: 0;
+}
+
+.table-container,
+.table-wrapper,
+.dashboard-content,
+.admin-content,
+.worker-content {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+@media (min-width: 1025px) {
+    .navbar {
+        gap: clamp(0.75rem, 2vw, 1.5rem);
+        padding-inline: clamp(1rem, 3vw, 2.5rem);
+    }
+
+    .navbar .logo {
+        flex-shrink: 0;
+    }
+
+    .nav-links,
+    .navbar nav {
+        width: auto;
+        max-width: calc(100% - 260px);
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: clamp(0.5rem, 1vw, 1rem);
+    }
+
+    .theme-btn,
+    .language-toggle {
+        width: 44px;
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .navbar {
+        padding-inline: clamp(0.875rem, 3vw, 2.5rem);
+    }
+
+    .hero-content,
+    .footer-content,
+    .features-grid,
+    .stats-grid,
+    .categories-grid,
+    .steps-container {
+        width: 100%;
+    }
+
+    .hero-section {
+        padding: clamp(3.5rem, 8vw, 6.25rem) var(--space-md);
+    }
+}
+
+@media (max-width: 768px) {
+    button,
+    .btn,
+    .login-link,
+    .social-links a,
+    .navbar a,
+    footer a {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .navbar a,
+    footer a,
+    .social-links a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    body {
+        font-size: clamp(0.875rem, 2.5vw, 1rem);
+    }
+
+    .navbar {
+        min-height: 64px;
+    }
+
+    .navbar nav a {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+    }
+
+    .hero-content {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-image {
+        width: 100%;
+        max-width: 100%;
+        height: clamp(220px, 70vw, 350px);
+    }
+
+    .features-grid,
+    .stats-grid,
+    .categories-grid,
+    .footer-content {
+        grid-template-columns: 1fr;
+    }
+
+    .steps-container {
+        width: 100%;
+    }
+
+    .card,
+    .login-card,
+    .register-card,
+    .worker-login-card,
+    .admin-login-card {
+        width: calc(100% - 24px);
+        max-width: 480px;
+        margin-inline: auto;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr !important;
+    }
+
+    #map,
+    #adminMap,
+    #wardHeatmapChart,
+    #categoryDistChart,
+    #piechart,
+    #adminStatusChart {
+        width: 100% !important;
+        height: clamp(260px, 70vw, 400px) !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .navbar {
+        padding-inline: 10px;
+    }
+
+    .card,
+    .login-card,
+    .register-card,
+    .worker-login-card,
+    .admin-login-card {
+        width: calc(100% - 20px);
+        padding: clamp(1rem, 5vw, 1.25rem);
+    }
+
+    .hero-buttons,
+    .cta-buttons,
+    .dashboard-tabs {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .hero-buttons .btn,
+    .cta-buttons .btn,
+    .dashboard-tabs button,
+    .login-btn,
+    .btn-submit {
+        width: 100%;
+    }
+
+    table {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
 @media (max-width: 480px) {
     .card {
         width: calc(100% - 24px);

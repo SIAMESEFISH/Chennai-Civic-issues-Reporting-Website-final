@@ -141,9 +141,10 @@ function applyLanguage(language) {
 
         if (!originalTextByNode.has(node)) originalTextByNode.set(node, text);
         const original = originalTextByNode.get(node);
-        node.textContent = selected === "ta"
+        const translated = selected === "ta"
             ? (translations.ta[original] || original)
             : original;
+        if (node.textContent !== translated) node.textContent = translated;
     });
 
     document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(element => {
@@ -151,9 +152,10 @@ function applyLanguage(language) {
             element.dataset.originalPlaceholder = element.placeholder;
         }
         const original = element.dataset.originalPlaceholder;
-        element.placeholder = selected === "ta"
+        const translated = selected === "ta"
             ? (translations.ta[original] || original)
             : original;
+        if (element.placeholder !== translated) element.placeholder = translated;
     });
 }
 
@@ -194,7 +196,7 @@ document.head.appendChild(languageStyles);
 document.addEventListener("DOMContentLoaded", () => {
     const navbar = document.querySelector(".navbar");
     const navbarLinks = navbar?.querySelector("nav");
-    if (navbar && navbarLinks && !document.querySelector(".mobile-nav-toggle")) {
+    if (navbar && navbarLinks && !document.querySelector(".nav-mobile-toggle, .mobile-nav-toggle")) {
         const menuButton = document.createElement("button");
         menuButton.type = "button";
         menuButton.className = "mobile-nav-toggle";
