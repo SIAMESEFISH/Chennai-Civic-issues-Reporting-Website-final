@@ -192,6 +192,37 @@ languageStyles.textContent = `
 document.head.appendChild(languageStyles);
 
 document.addEventListener("DOMContentLoaded", () => {
+    const navbar = document.querySelector(".navbar");
+    const navbarLinks = navbar?.querySelector("nav");
+    if (navbar && navbarLinks && !document.querySelector(".mobile-nav-toggle")) {
+        const menuButton = document.createElement("button");
+        menuButton.type = "button";
+        menuButton.className = "mobile-nav-toggle";
+        menuButton.setAttribute("aria-label", "Open menu");
+        menuButton.setAttribute("aria-expanded", "false");
+        menuButton.innerHTML = '<i class="fas fa-bars"></i>';
+
+        menuButton.addEventListener("click", () => {
+            const open = navbarLinks.classList.toggle("mobile-open");
+            menuButton.setAttribute("aria-expanded", String(open));
+            menuButton.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+            menuButton.innerHTML = open
+                ? '<i class="fas fa-times"></i>'
+                : '<i class="fas fa-bars"></i>';
+        });
+
+        navbarLinks.querySelectorAll("a").forEach(link => {
+            link.addEventListener("click", () => {
+                navbarLinks.classList.remove("mobile-open");
+                menuButton.setAttribute("aria-expanded", "false");
+                menuButton.setAttribute("aria-label", "Open menu");
+                menuButton.innerHTML = '<i class="fas fa-bars"></i>';
+            });
+        });
+
+        navbar.appendChild(menuButton);
+    }
+
     addLanguageSwitcher();
     applyLanguage(localStorage.getItem("language") || "en");
 

@@ -26,9 +26,18 @@
         <a href="admin-login.html" class="login-link">Admin Login</a>
         <button id="themeToggle" class="theme-btn"><i class="fas fa-moon"></i></button>
     </nav>
-    <div class="nav-mobile-toggle">
+    <button class="nav-mobile-toggle" id="mobileMenuToggle" type="button" aria-label="Open menu" aria-controls="mobileNavMenu" aria-expanded="false">
         <i class="fas fa-bars"></i>
-    </div>
+    </button>
+    <nav class="mobile-nav-menu" id="mobileNavMenu" aria-label="Mobile navigation">
+        <a href="#home">Home</a>
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#stats">Impact</a>
+        <a href="user-login.html">User Login</a>
+        <a href="worker-login.html">Worker Login</a>
+        <a href="admin-login.html">Admin Login</a>
+    </nav>
 </header>
 
 <!-- Hero Section -->
@@ -323,6 +332,39 @@
 
 <script src="js/config.js"></script>
 <script src="js/main.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const toggle = document.getElementById("mobileMenuToggle");
+        const menu = document.getElementById("mobileNavMenu");
+        if (!toggle || !menu) return;
+
+        toggle.addEventListener("click", () => {
+            const isOpen = menu.classList.toggle("open");
+            toggle.setAttribute("aria-expanded", String(isOpen));
+            toggle.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
+            toggle.innerHTML = isOpen
+                ? '<i class="fas fa-times"></i>'
+                : '<i class="fas fa-bars"></i>';
+        });
+
+        menu.querySelectorAll("a").forEach(link => {
+            link.addEventListener("click", () => {
+                menu.classList.remove("open");
+                toggle.setAttribute("aria-expanded", "false");
+                toggle.setAttribute("aria-label", "Open menu");
+                toggle.innerHTML = '<i class="fas fa-bars"></i>';
+            });
+        });
+
+        window.addEventListener("resize", () => {
+            if (window.innerWidth > 768) {
+                menu.classList.remove("open");
+                toggle.setAttribute("aria-expanded", "false");
+                toggle.innerHTML = '<i class="fas fa-bars"></i>';
+            }
+        });
+    });
+</script>
 <script>
     // Counter animation for stats
     document.addEventListener('DOMContentLoaded', function() {
